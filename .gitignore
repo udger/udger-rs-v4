@@ -1,0 +1,10 @@
+/target
+Cargo.lock
+# Machine-specific cargo settings (e.g. a local target-dir)
+/.cargo/config.toml
+# Local comparison tooling (not published)
+/compare/
+/examples/compare.rs
+# Udger data files
+*.dat
+*.dat.gz
