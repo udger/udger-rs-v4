@@ -16,6 +16,7 @@ It also provides information about IP addresses (Public proxies, VPN services, T
 ### Features
 - Fast
 - LRU cache
+- In memory database option
 - Released under the MIT license
 
 ### Install
@@ -58,6 +59,20 @@ Inputs: `set_ua`, `set_ip`, `set_headers` (raw HTTP header block), `set_sec_ch_u
 `set_sec_ch_ua_full_version_list`, `set_sec_ch_ua_mobile`, `set_sec_ch_ua_full_version`,
 `set_sec_ch_ua_platform`, `set_sec_ch_ua_platform_version`, `set_sec_ch_ua_model`.
 
+### In Memory feature
+
+The parser can load the whole Udger SQLite database from the file into main memory and run
+all queries against it. Use `Parser::new_in_memory` instead of `Parser::new`:
+
+```rust
+let mut parser = udger::Parser::new_in_memory("udgerdb_v4.dat")?;
+```
+
+Loading takes a moment (about 0.5 s for a 190 MB data file) and needs about as much RAM as
+the data file size. Each parser instance has its own in-memory copy, so with several parsers
+(e.g. one per thread) the memory is needed for each of them. The data file is not used
+after loading, so it can be replaced by an update while the parser is running.
+
 ### Examples
 
 ```
@@ -71,6 +86,7 @@ Speed test (one UA or IP per line, e.g. from https://github.com/udger/test-data)
 ```
 cargo run --release --example bench -- /path/to/udgerdb_v4.dat ua ua_10000.txt 1
 cargo run --release --example bench -- /path/to/udgerdb_v4.dat ip ip_10000.txt 1
+cargo run --release --example bench -- /path/to/udgerdb_v4.dat ua ua_10000.txt 1 --memory
 ```
 
 ### Automatic updates download

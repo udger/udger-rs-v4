@@ -4,9 +4,11 @@ use std::collections::HashMap;
 use std::fmt;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use lru::LruCache;
 use pcre2::bytes::Regex;
+use rusqlite::backup::Backup;
 use rusqlite::types::ValueRef;
 use rusqlite::{params, params_from_iter, Connection, OpenFlags, Row};
 
@@ -292,14 +294,33 @@ fn fill_brand(out: &mut UserAgent, r: &Row<'_>) {
 impl Parser {
     /// Opens the data file (`udgerdb_v4.dat`) read-only.
     pub fn new<P: AsRef<Path>>(data_file: P) -> Result<Self, Error> {
-        let path = data_file.as_ref();
+        Self::open(data_file.as_ref(), false)
+    }
+
+    /// Loads the whole data file into memory and parses from there (faster,
+    /// needs about the size of the data file in RAM). Each parser gets its own
+    /// in-memory copy; the file is not used after loading.
+    pub fn new_in_memory<P: AsRef<Path>>(data_file: P) -> Result<Self, Error> {
+        Self::open(data_file.as_ref(), true)
+    }
+
+    fn open(path: &Path, in_memory: bool) -> Result<Self, Error> {
         if !path.exists() {
             return Err(Error::DataFileNotFound(path.to_path_buf()));
         }
-        let db = Connection::open_with_flags(
+        let file = Connection::open_with_flags(
             path,
             OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
         )?;
+        let db = if in_memory {
+            let mut mem = Connection::open_in_memory()?;
+            // Copy all pages in one step.
+            Backup::new(&file, &mut mem)?.run_to_completion(i32::MAX, Duration::ZERO, None)?;
+            mem.pragma_update(None, "query_only", true)?;
+            mem
+        } else {
+            file
+        };
         let cap = NonZeroUsize::new(DEFAULT_CACHE_SIZE).expect("non-zero");
         Ok(Self {
             db,

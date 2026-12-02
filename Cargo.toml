@@ -19,7 +19,7 @@ name = "udger"
 
 [dependencies]
 # SQLite access to the udgerdb_v4.dat data file (bundled = no system SQLite needed).
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.32", features = ["bundled", "backup"] }
 # The data file stores PCRE regexes.
 pcre2 = "0.2"
 lru = "0.12"
