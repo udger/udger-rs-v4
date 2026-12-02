@@ -11,7 +11,7 @@ It also provides information about IP addresses (Public proxies, VPN services, T
 ### Requirements
 - Rust (stable) and a C compiler (SQLite and PCRE2 are compiled from source and linked statically;
   on Windows use the MSVC toolchain with Visual Studio Build Tools)
-- datafile v4 (`udgerdb_v4.dat`) from https://data.udger.com/
+- datafile v4 (`udgerdb_v4.dat` or `udgerdb_v4-noip.dat`) from https://data.udger.com/
 
 ### Features
 - Fast
@@ -23,8 +23,21 @@ It also provides information about IP addresses (Public proxies, VPN services, T
 
 ```toml
 [dependencies]
-udger-rs-v4 = { git = "https://github.com/udger/udger-rs-v4" }
+udger-rs-v4 = { git = "https://github.com/udger/udger-rs-v4", tag = "v4.0.0" }
 ```
+
+Releases: https://github.com/udger/udger-rs-v4/releases
+
+### Changelog
+
+#### v4.0.0
+- First release of the Udger client for Rust (data ver. 4)
+- User-Agent parsing: client, operating system, device class, device market name, crawlers
+- Google User-Agent Client Hints (`Sec-CH-UA*`), set one by one or from raw HTTP headers
+- IP address parsing: classification, crawlers, datacenter (IPv4 and IPv6)
+- LRU cache (default size 3000, can be disabled)
+- In memory database option (`Parser::new_in_memory`)
+- Supports `udgerdb_v4-noip.dat` (no IP address information, smaller memory footprint)
 
 ### Usage
 
@@ -59,6 +72,20 @@ Inputs: `set_ua`, `set_ip`, `set_headers` (raw HTTP header block), `set_sec_ch_u
 `set_sec_ch_ua_full_version_list`, `set_sec_ch_ua_mobile`, `set_sec_ch_ua_full_version`,
 `set_sec_ch_ua_platform`, `set_sec_ch_ua_platform_version`, `set_sec_ch_ua_model`.
 
+### Data file without IP addresses
+
+If you do not need IP address information, you can use the `udgerdb_v4-noip.dat` data file
+(no IP address information) to save memory. It is about 22 MB instead of about 190 MB, which
+matters especially with the in memory option. It is used the same way:
+
+```rust
+let mut parser = udger::Parser::new_in_memory("udgerdb_v4-noip.dat")?;
+```
+
+User-Agent and Client Hints results are the same as with the full data file. IP addresses
+are not recognized: `ip_address` contains only `ip`, `ip_ver` and `ip_classification`
+`Unrecognized`.
+
 ### In Memory feature
 
 The parser can load the whole Udger SQLite database from the file into main memory and run
@@ -79,14 +106,6 @@ after loading, so it can be replaced by an update while the parser is running.
 cargo run --release --example parse_ua_ip -- /path/to/udgerdb_v4.dat
 cargo run --release --example parse_sec_ch -- /path/to/udgerdb_v4.dat
 cargo run --release --example parse_headers -- /path/to/udgerdb_v4.dat
-```
-
-Speed test (one UA or IP per line, e.g. from https://github.com/udger/test-data):
-
-```
-cargo run --release --example bench -- /path/to/udgerdb_v4.dat ua ua_10000.txt 1
-cargo run --release --example bench -- /path/to/udgerdb_v4.dat ip ip_10000.txt 1
-cargo run --release --example bench -- /path/to/udgerdb_v4.dat ua ua_10000.txt 1 --memory
 ```
 
 ### Automatic updates download
